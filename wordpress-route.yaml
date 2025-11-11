@@ -1,0 +1,17 @@
+kind: Route
+metadata:
+  name: wordpress
+  namespace: mashav-dev
+  labels:
+    app: wordpress
+spec:
+  to:
+    kind: Service
+    name: wordpress
+    weight: 100
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None
