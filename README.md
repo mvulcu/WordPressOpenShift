@@ -22,7 +22,7 @@ In other words — *not just to click “Deploy”, but to truly understand why 
 
 ## 🧱 Architecture Overview
 
-````
+````text
     🌍 Internet
          │
          ▼
@@ -43,37 +43,37 @@ In other words — *not just to click “Deploy”, but to truly understand why 
 │                   │
 ▼                   ▼
 PVC: wp-data        PVC: db-data
-
-````
+`````
 
 ---
 
 ## ⚙️ Infrastructure Structure
 
-All resources were created **manually** and described as **YAML manifests** —  
+All resources were created **manually** and described as **YAML manifests** —
 following the *Infrastructure as Code* (IaC) approach.
 
-| Component | File | Purpose |
-|:-----------|:------|:-----------|
-| Database | `mariadb-deployment.yaml` | Defines the Pod using `bitnami/mariadb:latest` |
-|  | `mariadb-service.yaml` | Internal Service for WordPress connection |
-|  | `mariadb-pvc.yaml` | PersistentVolumeClaim for database storage |
-| Application | `wordpress-deployment.yaml` | Defines the WordPress Pod |
-|  | `wordpress-service.yaml` | Internal Service for WordPress |
-|  | `wordpress-pvc.yaml` | PersistentVolumeClaim for uploads and configs |
-| Public access | `wordpress-route.yaml` | Route exposing WordPress externally |
+| Component     | File                        | Purpose                                                |
+| :------------ | :-------------------------- | :----------------------------------------------------- |
+| Database      | `mariadb-deployment.yaml`   | Defines the Pod using `bitnami/mariadb:latest`         |
+|               | `mariadb-service.yaml`      | Internal Service for WordPress connection              |
+|               | `mariadb-pvc.yaml`          | PersistentVolumeClaim for database storage             |
+|               | `mariadb-secret.yaml`       | Stores database credentials (user, password, database) |
+| Application   | `wordpress-deployment.yaml` | Defines the WordPress Pod                              |
+|               | `wordpress-service.yaml`    | Internal Service for WordPress                         |
+|               | `wordpress-pvc.yaml`        | PersistentVolumeClaim for uploads and configs          |
+| Public access | `wordpress-route.yaml`      | Route exposing WordPress externally                    |
 
 ---
 
 ## 💡 Why I Didn’t Use Helm
 
-| Approach | Pros | Cons |
-|:----------|:------|:------|
-| **Helm chart** | Fast setup, auto-generates PVCs, Secrets, Services, and Routes. | Hides logic and dependencies — harder to learn the system itself. |
-| **Manual YAML (my choice)** | Full control and transparency; helps to deeply understand Kubernetes concepts; easily customizable. | Requires more effort and precision. |
+| Approach                    | Pros                                                                                                | Cons                                                              |
+| :-------------------------- | :-------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
+| **Helm chart**              | Fast setup, auto-generates PVCs, Secrets, Services, and Routes.                                     | Hides logic and dependencies — harder to learn the system itself. |
+| **Manual YAML (my choice)** | Full control and transparency; helps to deeply understand Kubernetes concepts; easily customizable. | Requires more effort and precision.                               |
 
-Helm is great for automation,  
-but it abstracts away the details that define how the system *actually works*.  
+Helm is great for automation,
+but it abstracts away the details that define how the system *actually works*.
 
 By writing every YAML manually, I could see the relationships between Deployments, Services, PVCs, and Routes — step by step.
 
@@ -82,9 +82,12 @@ By writing every YAML manually, I could see the relationships between Deployment
 ## 🧩 Implementation Steps
 
 ### 1. Create Namespace
+
 ```bash
 oc new-project mashav-dev
-````
+```
+
+---
 
 ### 2. Deploy MariaDB
 
@@ -111,6 +114,26 @@ Result:
 ```
 mariadb-67944c5d6f-tkgsv   1/1   Running
 ```
+
+---
+
+### 2.5. Create Secret for Database Credentials
+
+Before deploying WordPress, create a Secret for database connection:
+
+```bash
+oc apply -f mariadb-secret.yaml
+```
+
+or create manually via OpenShift Console:
+
+```
+username = wpuser
+password = wppass
+database = wordpress
+```
+
+This Secret is referenced by both MariaDB and WordPress Deployments.
 
 ---
 
@@ -160,7 +183,8 @@ spec:
 ```
 
 Site became available at:
-👉 **[http://wordpress-mashav-dev.apps.rm2.thpm.p1.openshiftapps.com](http://wordpress-mashav-dev.apps.rm2.thpm.p1.openshiftapps.com)**
+👉 **[https://wordpress-mashav-dev.apps.rm2.thpm.p1.openshiftapps.com](https://wordpress-mashav-dev.apps.rm2.thpm.p1.openshiftapps.com)**
+*(TLS optional if Route configuration includes a certificate.)*
 
 ---
 
@@ -172,7 +196,8 @@ Site became available at:
 | Route “Application not available” | Mismatched targetPort (`8080` vs `80`)             | Fixed to `targetPort: http`.                 |
 | Mobile site not loading           | TLS not enabled                                    | Added optional Route with TLS configuration. |
 
-Apart from these small fixes, everything worked stably.
+All issues were resolved by editing YAML manifests directly —
+demonstrating the **Infrastructure as Code** principle in action.
 
 ---
 
@@ -187,7 +212,8 @@ It combines both the **intuitive graphical interface** and a **powerful built-in
 
 Even without deploying a local cluster, it felt like a genuine hands-on Kubernetes setup —
 I could watch pods starting, routes being created, and see where configuration issues appeared.
-It’s an excellent sandbox for learning, debugging, and testing infrastructure behavior safely.
+
+> 🧩 The Sandbox proved to be an **excellent environment** for learning, debugging, and testing infrastructure behavior safely.
 
 ---
 
@@ -237,17 +263,26 @@ for experimenting, observing, and gaining practical insight into Kubernetes.
 
 ## 🌐 Demo
 
-📄 **URL:** [http://wordpress-mashav-dev.apps.rm2.thpm.p1.openshiftapps.com](http://wordpress-mashav-dev.apps.rm2.thpm.p1.openshiftapps.com)
+📄 **URL:** [https://wordpress-mashav-dev.apps.rm2.thpm.p1.openshiftapps.com](https://wordpress-mashav-dev.apps.rm2.thpm.p1.openshiftapps.com)
+📂 **Repository:** [GitHub – WordPressOpenShift](https://github.com/mvulcu/WordPressOpenShift)
 
 💾 **Project Files:**
 
 * mariadb-deployment.yaml
 * mariadb-service.yaml
 * mariadb-pvc.yaml
+* mariadb-secret.yaml
 * wordpress-deployment.yaml
 * wordpress-service.yaml
 * wordpress-pvc.yaml
 * wordpress-route.yaml
+
+---
+
+## 📸 Screenshots
+
+Below are key stages of deployment and verification in OpenShift:
+
 
 <img width="1587" height="286" alt="image" src="https://github.com/user-attachments/assets/92e5b96b-dcbf-4e96-b972-33810c1af74d" />
 
